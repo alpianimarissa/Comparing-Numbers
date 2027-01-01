@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Luar Angkasa: Membandingkan Angka 1–100</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Fredoka -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: radial-gradient(circle at top, #1e3a8a 0%, #0f172a 60%, #020617 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* Animasi Bintang */
+        .star {
+            position: fixed;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle infinite alternate;
+            pointer-events: none;
+            z-index: 0;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.2; transform: scale(0.7); }
+            100% { opacity: 1; transform: scale(1.3); }
+        }
+        /* Floating Rocket/Robot */
+        .float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        /* Pop Animation */
+        .pop {
+            animation: pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        /* Shake for Wrong Answer */
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -10px;
+            z-index: 50;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        /* 3D Button Feel */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+        }
+        .btn-3d:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        /* Glass Card */
+        .game-card {
+            background: rgba(255, 255, 255, 0.96);
+            border: 5px solid #38bdf8;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-center p-3 sm:p-6 relative">
+
+    <!-- Latar Belakang Bintang -->
+    <div id="stars-bg"></div>
+
+    <!-- Top Bar: Pilih Bahasa & Suara -->
+    <div class="relative z-10 w-full max-w-2xl flex items-center justify-between mb-4">
+        <!-- Toggle Bahasa -->
+        <div class="bg-slate-800/80 p-1 rounded-full border-2 border-sky-400 flex items-center gap-1 shadow-lg">
+            <button id="lang-id" onclick="setLanguage('id')" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-400 text-slate-900 transition">
+                🇮🇩 ID
+            </button>
+            <button id="lang-en" onclick="setLanguage('en')" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold text-white hover:bg-slate-700 transition">
+                🇬🇧 EN
+            </button>
+        </div>
+
+        <!-- Toggle Suara -->
+        <button id="sound-btn" onclick="toggleSound()" class="bg-slate-800/80 text-amber-300 border-2 border-sky-400 px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 hover:bg-slate-700 transition">
+            <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+            <span id="sound-label">ON</span>
+        </button>
+    </div>
+
+    <!-- Kontainer Utama Game -->
+    <main class="relative z-10 w-full max-w-2xl game-card rounded-3xl p-5 sm:p-8 text-center">
+
+        <!-- ================= LAYAR 1: START SCREEN ================= -->
+        <section id="screen-start" class="pop">
+            <div class="flex justify-center items-center gap-4 text-5xl sm:text-6xl mb-3">
+                <span class="float">🚀</span>
+                <span class="float" style="animation-delay: 0.5s;">🤖</span>
+                <span class="float" style="animation-delay: 1s;">🐊</span>
+            </div>
+            <h1 id="t-title" class="text-3xl sm:text-4xl font-black text-blue-900 leading-tight mb-2">
+                Misi Bandingkan Angka!
+            </h1>
+            <p id="t-subtitle" class="text-slate-600 text-base sm:text-lg font-medium mb-6">
+                Bantu Robot Astro memilih simbol <b>&gt;</b>, <b>&lt;</b>, atau <b>=</b> (1–100)
+            </p>
+
+            <!-- Pilih Level / Mode -->
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4 mb-6 text-left">
+                <p id="t-choose-level" class="text-sm font-bold text-blue-900 uppercase mb-3 text-center">
+                    Pilih Level Misi:
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button onclick="selectLevel('easy')" id="lvl-easy" class="lvl-btn bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl border-2 border-emerald-300 text-sm shadow">
+                        🌟 <span id="t-lvl-easy">Pemula (1–30)</span>
+                    </button>
+                    <button onclick="selectLevel('medium')" id="lvl-medium" class="lvl-btn bg-slate-200 text-slate-700 font-bold py-2.5 px-3 rounded-xl border-2 border-slate-300 text-sm">
+                        🔥 <span id="t-lvl-medium">Jagoan (1–100)</span>
+                    </button>
+                    <button onclick="selectLevel('pro')" id="lvl-pro" class="lvl-btn bg-slate-200 text-slate-700 font-bold py-2.5 px-3 rounded-xl border-2 border-slate-300 text-sm">
+                        ⚡ <span id="t-lvl-pro">Kapten (Puluhan Sama!)</span>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="btn-3d w-full sm:w-auto bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-900 font-black text-xl sm:text-2xl py-4 px-12 rounded-2xl border-4 border-white inline-flex items-center justify-center gap-3">
+                <i class="fa-solid fa-play"></i> <span id="t-start-btn">Mulai Misi!</span>
+            </button>
+        </section>
+
+        <!-- ================= LAYAR 2: QUIZ GAME ================= -->
+        <section id="screen-quiz" class="hidden">
+            <!-- Header Status -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="bg-blue-100 text-blue-900 font-bold px-3 py-1.5 rounded-xl text-sm border-2 border-blue-300">
+                    <i class="fa-solid fa-rocket text-blue-600"></i> <span id="t-q-label">Soal</span> <span id="q-current">1</span>/10
+                </div>
+                <div id="streak-badge" class="hidden bg-orange-100 text-orange-700 font-bold px-3 py-1.5 rounded-xl text-sm border-2 border-orange-300 pop">
+                    🔥 <span id="streak-count">0</span>x
+                </div>
+                <div class="bg-amber-100 text-amber-900 font-bold px-3 py-1.5 rounded-xl text-sm border-2 border-amber-300">
+                    <i class="fa-solid fa-star text-amber-500"></i> <span id="score-val">0</span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden mb-5 border border-slate-300">
+                <div id="quiz-progress" class="h-full bg-gradient-to-r from-sky-400 to-emerald-500 transition-all duration-300 w-[10%]"></div>
+            </div>
+
+            <!-- Pertanyaan Singkat -->
+            <div id="q-story" class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 mb-5 text-base sm:text-lg font-semibold text-blue-900">
+                <!-- Diisi JS -->
+            </div>
+
+            <!-- Kartu Angka -->
+            <div class="flex items-center justify-center gap-3 sm:gap-6 my-6">
+                <!-- Kiri -->
+                <div class="bg-gradient-to-b from-blue-500 to-blue-700 text-white rounded-3xl w-24 h-28 sm:w-32 sm:h-36 flex flex-col items-center justify-center border-4 border-white shadow-xl">
+                    <span id="num-left" class="text-4xl sm:text-6xl font-black">42</span>
+                    <span id="hint-left" class="text-[11px] sm:text-xs bg-blue-900/50 px-2 py-0.5 rounded-full mt-1 hidden">4P • 2S</span>
+                </div>
+
+                <!-- Kotak Simbol -->
+                <div id="symbol-box" class="w-16 h-16 sm:w-24 sm:h-24 bg-slate-100 border-4 border-dashed border-slate-400 rounded-2xl flex items-center justify-center text-4xl sm:text-5xl font-black text-slate-400 transition-all">
+                    ?
+                </div>
+
+                <!-- Kanan -->
+                <div class="bg-gradient-to-b from-rose-500 to-rose-700 text-white rounded-3xl w-24 h-28 sm:w-32 sm:h-36 flex flex-col items-center justify-center border-4 border-white shadow-xl">
+                    <span id="num-right" class="text-4xl sm:text-6xl font-black">28</span>
+                    <span id="hint-right" class="text-[11px] sm:text-xs bg-rose-900/50 px-2 py-0.5 rounded-full mt-1 hidden">2P • 8S</span>
+                </div>
+            </div>
+
+            <!-- Tombol Bantuan (Hint) -->
+            <div class="mb-5">
+                <button onclick="showHint()" id="btn-hint" class="text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 px-4 py-1.5 rounded-full transition">
+                    💡 <span id="t-hint-btn">Lihat Puluhan & Satuan</span>
+                </button>
+            </div>
+
+            <!-- Tombol Pilihan Jawaban -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-5">
+                <button onclick="answer('>')" id="ans-gt" class="ans-btn btn-3d bg-green-500 hover:bg-green-600 text-white rounded-2xl p-3 sm:p-4 border-2 border-green-200">
+                    <div class="text-4xl sm:text-5xl font-black">&gt;</div>
+                    <div id="t-gt" class="text-xs sm:text-sm font-bold mt-1">Lebih Besar</div>
+                </button>
+                <button onclick="answer('<')" id="ans-lt" class="ans-btn btn-3d bg-orange-500 hover:bg-orange-600 text-white rounded-2xl p-3 sm:p-4 border-2 border-orange-200">
+                    <div class="text-4xl sm:text-5xl font-black">&lt;</div>
+                    <div id="t-lt" class="text-xs sm:text-sm font-bold mt-1">Lebih Kecil</div>
+                </button>
+                <button onclick="answer('=')" id="ans-eq" class="ans-btn btn-3d bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl p-3 sm:p-4 border-2 border-indigo-200">
+                    <div class="text-4xl sm:text-5xl font-black">=</div>
+                    <div id="t-eq" class="text-xs sm:text-sm font-bold mt-1">Sama</div>
+                </button>
+            </div>
+
+            <!-- Feedback -->
+            <div id="feedback-box" class="hidden rounded-2xl p-4 mb-4 border-2 text-left pop"></div>
+
+            <!-- Tombol Next -->
+            <button id="btn-next" onclick="nextQuestion()" class="hidden btn-3d w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg py-3 px-10 rounded-2xl border-2 border-sky-300">
+                <span id="t-next-btn">Soal Berikutnya</span> <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+        </section>
+
+        <!-- ================= LAYAR 3: HASIL AKHIR ================= -->
+        <section id="screen-result" class="hidden pop py-4">
+            <div id="result-emoji" class="text-7xl sm:text-8xl mb-3 float">🏆</div>
+            <h2 id="t-res-title" class="text-3xl sm:text-4xl font-black text-blue-900 mb-2">
+                Misi Selesai!
+            </h2>
+            <p id="result-msg" class="text-slate-600 text-base sm:text-lg font-medium mb-6"></p>
+
+            <!-- Skor & Bintang -->
+            <div class="bg-amber-50 border-4 border-amber-400 rounded-3xl p-5 mb-6 inline-block min-w-[240px]">
+                <div id="t-final-score" class="text-xs font-bold text-amber-800 uppercase">Skor Akhir</div>
+                <div class="text-5xl sm:text-6xl font-black text-amber-600 my-1">
+                    <span id="final-score-val">0</span><span class="text-2xl text-amber-500">/100</span>
+                </div>
+                <div id="stars-earned" class="text-3xl tracking-widest mt-1">⭐⭐⭐</div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="goHome()" class="btn-3d bg-slate-500 hover:bg-slate-600 text-white font-bold py-3 px-6 rounded-2xl text-base border-2 border-slate-300">
+                    <i class="fa-solid fa-house mr-1"></i> <span id="t-home-btn">Menu Utama</span>
+                </button>
+                <button onclick="startGame()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-8 rounded-2xl text-lg border-2 border-emerald-200">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> <span id="t-play-again">Main Lagi!</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ===== DATA BAHASA (ID / EN) =====
+        let lang = 'id';
+        const i18n = {
+            id: {
+                title: "Misi Bandingkan Angka!",
+                subtitle: "Bantu Robot Astro memilih simbol <b>&gt;</b>, <b>&lt;</b>, atau <b>=</b> (1–100)",
+                chooseLevel: "Pilih Level Misi:",
+                lvlEasy: "Pemula (1–30)",
+                lvlMedium: "Jagoan (1–100)",
+                lvlPro: "Kapten (Puluhan Sama!)",
+                startBtn: "Mulai Misi!",
+                qLabel: "Soal",
+                hintBtn: "Lihat Puluhan & Satuan",
+                gt: "Lebih Besar",
+                lt: "Lebih Kecil",
+                eq: "Sama",
+                nextBtn: "Soal Berikutnya",
+                finishBtn: "Lihat Hasil!",
+                correct: ["Hebat sekali!", "Keren, Kapten!", "Tepat sekali!", "Robot Astro bangga!"],
+                wrong: "Hampir benar! Jawabannya:",
+                tensWord: "Puluhan",
+                onesWord: "Satuan",
+                sameWord: "Sama!",
+                pLabel: "P",
+                sLabel: "S",
+                resTitle: "Misi Selesai!",
+                finalScore: "Skor Akhir",
+                homeBtn: "Menu Utama",
+                playAgain: "Main Lagi!",
+                msgHigh: "Luar biasa! Kamu Juara Matematika Luar Angkasa!",
+                msgMid: "Bagus sekali! Sedikit lagi jadi Kapten Hebat!",
+                msgLow: "Tetap semangat! Ayo coba lagi supaya makin jago!",
+                stories: [
+                    "🚀 Bintang (Stars):",
+                    "🤖 Robot:",
+                    "🦖 Dinosaurus:",
+                    "🏎️ Mobil Balap:",
+                    "⚽ Skor Bola:"
+                ]
+            },
+            en: {
+                title: "Number Battle Quiz!",
+                subtitle: "Help Astro Robot pick <b>&gt;</b>, <b>&lt;</b>, or <b>=</b> (1–100)",
+                chooseLevel: "Choose Your Level:",
+                lvlEasy: "Rookie (1–30)",
+                lvlMedium: "Hero (1–100)",
+                lvlPro: "Captain (Same Tens!)",
+                startBtn: "Start Mission!",
+                qLabel: "Q",
+                hintBtn: "Show Tens & Ones",
+                gt: "Greater",
+                lt: "Less",
+                eq: "Equal",
+                nextBtn: "Next Question",
+                finishBtn: "See Results!",
+                correct: ["Awesome!", "Great job, Captain!", "Spot on!", "Astro Robot cheers!"],
+                wrong: "Nice try! Answer is:",
+                tensWord: "Tens",
+                onesWord: "Ones",
+                sameWord: "Equal!",
+                pLabel: "T",
+                sLabel: "O",
+                resTitle: "Mission Complete!",
+                finalScore: "Final Score",
+                homeBtn: "Main Menu",
+                playAgain: "Play Again!",
+                msgHigh: "Amazing! You are a Space Math Champion!",
+                msgMid: "Great job! Keep going to be a Super Captain!",
+                msgLow: "Good effort! Try again and beat your score!",
+                stories: [
+                    "🚀 Stars:",
+                    "🤖 Robots:",
+                    "🦖 Dinosaurs:",
+                    "🏎️ Race Cars:",
+                    "⚽ Soccer Score:"
+                ]
+            }
+        };
+
+        // ===== STATE GAME =====
+        let selectedLevel = 'easy';
+        let soundOn = true;
+        let questions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let streak = 0;
+        let answered = false;
+
+        // ===== AUDIO (Web Audio API - Tanpa URL Eksternal) =====
+        let audioCtx = null;
+        function playSound(type) {
+            if (!soundOn) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(150, now + 0.25);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                }
+            } catch (e) { /* Abaikan jika browser membatasi audio */ }
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            document.getElementById('sound-icon').className = soundOn ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+            document.getElementById('sound-label').innerText = soundOn ? 'ON' : 'OFF';
+        }
+
+        // ===== BINTANG LATAR =====
+        function initStars() {
+            const bg = document.getElementById('stars-bg');
+            for (let i = 0; i < 45; i++) {
+                const s = document.createElement('div');
+                s.className = 'star';
+                const size = Math.random() * 3.5 + 1.5;
+                s.style.width = `${size}px`;
+                s.style.height = `${size}px`;
+                s.style.left = `${Math.random() * 100}vw`;
+                s.style.top = `${Math.random() * 100}vh`;
+                s.style.animationDuration = `${Math.random() * 2 + 1.2}s`;
+                bg.appendChild(s);
+            }
+        }
+        initStars();
+
+        // ===== GANTI BAHASA =====
+        function setLanguage(newLang) {
+            playSound('click');
+            lang = newLang;
+            document.getElementById('lang-id').className = lang === 'id'
+                ? 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-400 text-slate-900 transition'
+                : 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold text-white hover:bg-slate-700 transition';
+            document.getElementById('lang-en').className = lang === 'en'
+                ? 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-400 text-slate-900 transition'
+                : 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold text-white hover:bg-slate-700 transition';
+
+            const t = i18n[lang];
+            document.getElementById('t-title').innerText = t.title;
+            document.getElementById('t-subtitle').innerHTML = t.subtitle;
+            document.getElementById('t-choose-level').innerText = t.chooseLevel;
+            document.getElementById('t-lvl-easy').innerText = t.lvlEasy;
+            document.getElementById('t-lvl-medium').innerText = t.lvlMedium;
+            document.getElementById('t-lvl-pro').innerText = t.lvlPro;
+            document.getElementById('t-start-btn').innerText = t.startBtn;
+            document.getElementById('t-q-label').innerText = t.qLabel;
+            document.getElementById('t-hint-btn').innerText = t.hintBtn;
+            document.getElementById('t-gt').innerText = t.gt;
+            document.getElementById('t-lt').innerText = t.lt;
+            document.getElementById('t-eq').innerText = t.eq;
+            document.getElementById('t-res-title').innerText = t.resTitle;
+            document.getElementById('t-final-score').innerText = t.finalScore;
+            document.getElementById('t-home-btn').innerText = t.homeBtn;
+            document.getElementById('t-play-again').innerText = t.playAgain;
+
+            if (!document.getElementById('screen-quiz').classList.contains('hidden')) {
+                updateQuestionText();
+            }
+        }
+
+        // ===== PILIH LEVEL =====
+        function selectLevel(lvl) {
+            playSound('click');
+            selectedLevel = lvl;
+            ['easy', 'medium', 'pro'].forEach(l => {
+                const el = document.getElementById(`lvl-${l}`);
+                if (l === lvl) {
+                    el.className = 'lvl-btn bg-emerald-500 text-white font-bold py-2.5 px-3 rounded-xl border-2 border-emerald-300 text-sm shadow';
+                } else {
+                    el.className = 'lvl-btn bg-slate-200 text-slate-700 font-bold py-2.5 px-3 rounded-xl border-2 border-slate-300 text-sm';
+                }
+            });
+        }
+
+        // ===== GENERATOR SOAL =====
+        function generateQuestions() {
+            const list = [];
+            for (let i = 0; i < 10; i++) {
+                let n1, n2;
+                const makeEqual = (i === 3 || i === 8); // Pasti ada soal sama dengan (=)
+
+                if (selectedLevel === 'easy') {
+                    n1 = Math.floor(Math.random() * 30) + 1;
+                    n2 = makeEqual ? n1 : Math.floor(Math.random() * 30) + 1;
+                } else if (selectedLevel === 'medium') {
+                    n1 = Math.floor(Math.random() * 100) + 1;
+                    n2 = makeEqual ? n1 : Math.floor(Math.random() * 100) + 1;
+                } else {
+                    // Pro: Puluhan sering sama
+                    const tens = Math.floor(Math.random() * 9) + 1;
+                    n1 = tens * 10 + Math.floor(Math.random() * 10);
+                    n2 = makeEqual ? n1 : tens * 10 + Math.floor(Math.random() * 10);
+                }
+                const ans = n1 > n2 ? '>' : (n1 < n2 ? '<' : '=');
+                const storyIdx = i % 5;
+                list.push({ n1, n2, ans, storyIdx });
+            }
+            return list;
+        }
+
+        function startGame() {
+            playSound('click');
+            questions = generateQuestions();
+            currentIndex = 0;
+            score = 0;
+            streak = 0;
+            document.getElementById('score-val').innerText = '0';
+            document.getElementById('streak-badge').classList.add('hidden');
+
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function goHome() {
+            playSound('click');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+        }
+
+        function updateQuestionText() {
+            const q = questions[currentIndex];
+            const t = i18n[lang];
+            document.getElementById('q-story').innerText = `${t.stories[q.storyIdx]} ${q.n1} vs ${q.n2}`;
+            document.getElementById('hint-left').innerText = `${Math.floor(q.n1 / 10)}${t.pLabel} • ${q.n1 % 10}${t.sLabel}`;
+            document.getElementById('hint-right').innerText = `${Math.floor(q.n2 / 10)}${t.pLabel} • ${q.n2 % 10}${t.sLabel}`;
+            document.getElementById('t-next-btn').innerText = (currentIndex === questions.length - 1) ? t.finishBtn : t.nextBtn;
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = questions[currentIndex];
+            document.getElementById('q-current').innerText = currentIndex + 1;
+            document.getElementById('quiz-progress').style.width = `${((currentIndex + 1) / 10) * 100}%`;
+            document.getElementById('num-left').innerText = q.n1;
+            document.getElementById('num-right').innerText = q.n2;
+
+            document.getElementById('hint-left').classList.add('hidden');
+            document.getElementById('hint-right').classList.add('hidden');
+            document.getElementById('btn-hint').disabled = false;
+
+            const box = document.getElementById('symbol-box');
+            box.innerText = '?';
+            box.className = 'w-16 h-16 sm:w-24 sm:h-24 bg-slate-100 border-4 border-dashed border-slate-400 rounded-2xl flex items-center justify-center text-4xl sm:text-5xl font-black text-slate-400 transition-all';
+
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+            document.querySelectorAll('.ans-btn').forEach(b => b.disabled = false);
+
+            updateQuestionText();
+        }
+
+        function showHint() {
+            playSound('click');
+            document.getElementById('hint-left').classList.remove('hidden');
+            document.getElementById('hint-right').classList.remove('hidden');
+            document.getElementById('btn-hint').disabled = true;
+        }
+
+        function getExplanation(n1, n2) {
+            const t = i18n[lang];
+            const p1 = Math.floor(n1 / 10), s1 = n1 % 10;
+            const p2 = Math.floor(n2 / 10), s2 = n2 % 10;
+            if (n1 === n2) return `${t.sameWord} (${n1} = ${n2})`;
+            if (p1 !== p2) return `${t.tensWord}: <b>${p1} ${p1 > p2 ? '&gt;' : '&lt;'} ${p2}</b> → <b>${n1} ${n1 > n2 ? '&gt;' : '&lt;'} ${n2}</b>`;
+            return `${t.onesWord}: <b>${s1} ${s1 > s2 ? '&gt;' : '&lt;'} ${s2}</b> → <b>${n1} ${n1 > n2 ? '&gt;' : '&lt;'} ${n2}</b>`;
+        }
+
+        function launchConfetti() {
+            const colors = ['#facc15', '#38bdf8', '#4ade80', '#f472b6', '#fb923c'];
+            for (let i = 0; i < 25; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = `${Math.random() * 100}vw`;
+                c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                c.style.animationDuration = `${Math.random() * 1.5 + 1}s`;
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 2500);
+            }
+        }
+
+        function answer(choice) {
+            if (answered) return;
+            answered = true;
+            document.querySelectorAll('.ans-btn').forEach(b => b.disabled = true);
+
+            const q = questions[currentIndex];
+            const t = i18n[lang];
+            const box = document.getElementById('symbol-box');
+            const fb = document.getElementById('feedback-box');
+            box.innerText = choice;
+
+            if (choice === q.ans) {
+                playSound('correct');
+                score += 10;
+                streak++;
+                document.getElementById('score-val').innerText = score;
+                if (streak >= 2) {
+                    document.getElementById('streak-badge').classList.remove('hidden');
+                    document.getElementById('streak-count').innerText = streak;
+                }
+                box.className = 'w-16 h-16 sm:w-24 sm:h-24 bg-green-500 border-4 border-white text-white rounded-2xl flex items-center justify-center text-4xl sm:text-5xl font-black shadow-lg pop';
+                const cheer = t.correct[Math.floor(Math.random() * t.correct.length)];
+                fb.className = 'rounded-2xl p-4 mb-4 border-2 text-left pop bg-green-50 border-green-400 text-green-900';
+                fb.innerHTML = `<div class="font-bold text-lg">🎉 ${cheer} (+10)</div><div class="text-sm mt-1">${getExplanation(q.n1, q.n2)}</div>`;
+                launchConfetti();
+            } else {
+                playSound('wrong');
+                streak = 0;
+                document.getElementById('streak-badge').classList.add('hidden');
+                box.className = 'w-16 h-16 sm:w-24 sm:h-24 bg-red-500 border-4 border-white text-white rounded-2xl flex items-center justify-center text-4xl sm:text-5xl font-black shadow-lg shake';
+                fb.className = 'rounded-2xl p-4 mb-4 border-2 text-left pop bg-red-50 border-red-400 text-red-900';
+                fb.innerHTML = `<div class="font-bold text-lg">💡 ${t.wrong} <span class="bg-white px-2 py-0.5 rounded border border-red-300">${q.ans}</span></div><div class="text-sm mt-1">${getExplanation(q.n1, q.n2)}</div>`;
+            }
+
+            fb.classList.remove('hidden');
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            currentIndex++;
+            if (currentIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+            document.getElementById('final-score-val').innerText = score;
+
+            const t = i18n[lang];
+            const msgEl = document.getElementById('result-msg');
+            const starsEl = document.getElementById('stars-earned');
+            const emojiEl = document.getElementById('result-emoji');
+
+            if (score >= 80) {
+                msgEl.innerText = t.msgHigh;
+                starsEl.innerText = '⭐⭐⭐';
+                emojiEl.innerText = '🏆';
+                launchConfetti();
+                playSound('correct');
+            } else if (score >= 50) {
+                msgEl.innerText = t.msgMid;
+                starsEl.innerText = '⭐⭐';
+                emojiEl.innerText = '🚀';
+            } else {
+                msgEl.innerText = t.msgLow;
+                starsEl.innerText = '⭐';
+                emojiEl.innerText = '🤖';
+            }
+        }
+    </script>
+</body>
+</html>
